@@ -1,24 +1,25 @@
 # DRIL Clothing
 
-> Loja virtual propria da marca DRIL streetwear com identidade visual autoral, catalogo, checkout e painel admin.
+Loja virtual própria da marca **DRIL** (streetwear), com identidade visual autoral brutalista/editorial de rua.
 
-| Campo | Valor |
-|---|---|
-| Template | `marketplace` |
-| Pasta | `Projetos/2026/dril-clothing` |
-| Criado em | 2026-12-28 |
-| Responsável | agente **Marketplace** (`marketplace`) |
+> Status: **planejamento aprovado (Entrega 1 + decisões)**. Loja **não implementada** ainda.
 
-## Sobre
+## Resumo
 
-Projeto de loja online / marketplace: catálogo e precificação, páginas de produto (PDP) com SEO honesto, operação (pagamentos, frete, trocas, LGPD), integrações com plataformas e memória de cálculo financeiro.
+- **Repo oficial:** https://github.com/FelipePat/DriClothing
+- **Projeto local (workspace):** `Projetos/2026/driclothing`
+- **Stack aprovada:** Next.js + TypeScript + PostgreSQL + Prisma + adapters (monólito modular)
+- **Deploy MVP:** Vercel + Postgres gerenciado + storage S3-compatible
+- **Pagamento inicial:** Mercado Pago (adapter, sandbox primeiro)
+- **Frete inicial:** Correios direto + Sedex + motoboy Curitiba e região
+- **MVP:** catálogo + checkout + pedido + admin básico
 
-## Fluxo do agente `marketplace`
+## Princípios
 
-1. `market-catalogo` — estrutura `catalogo/CATALOGO.md` (e `catalogo/catalogo.csv`) e a memória de cálculo em `financeiro/PRECIFICACAO.md`.
-2. `market-pdp` — título, descrição, benefícios, ficha técnica, FAQ, imagens e SEO em `pdp/<sku>.md`.
-3. `market-operacao` — `operacao/OPERACAO.md` e `operacao/CHECKLIST-LANCAMENTO.md`.
-4. `market-integracoes` — especificação e código em `integracoes/` (APIs/webhooks; segredos só em `.env`).
+- Não parecer loja genérica/template.
+- Artes finais de estampa/ilustração são do dono; usar placeholders neutros (`ARTE DO DONO — PLACEHOLDER`).
+- Segredos só em `.env` local (ignorado). Ver `.env.example`.
+- Sem integração real em produção sem credenciais/aprovação.
 
 ## Estrutura
 
@@ -27,30 +28,54 @@ Projeto de loja online / marketplace: catálogo e precificação, páginas de pr
 ├── AGENTS.md
 ├── PLANO.md
 ├── README.md
+├── .env.example
 ├── docs/
 │   ├── BRIEFING.md
 │   ├── ARQUITETURA.md
+│   ├── DIAGNOSTICO-REFERENCIAS.md
+│   ├── design/
+│   │   ├── IDENTIDADE-VISUAL.md
+│   │   ├── DESIGN-SYSTEM.md
+│   │   ├── WIREFRAMES.md
+│   │   └── REFERENCIAS.md
+│   ├── adr/
 │   └── qa/
-├── catalogo/
-│   ├── CATALOGO.md      visão geral do catálogo
-│   └── catalogo.csv     planilha simples (SKU, nome, custo, preço, estoque...)
+│       └── PLANO-DE-TESTES.md
+├── catalogo/            # apoio de catálogo/comercial (template marketplace)
 ├── financeiro/
-│   └── PRECIFICACAO.md  fórmula, taxas informadas e memória de cálculo
-├── pdp/                 um arquivo <sku>.md por produto
 ├── operacao/
-│   ├── OPERACAO.md
-│   └── CHECKLIST-LANCAMENTO.md
-└── integracoes/         uma especificação por plataforma + código/testes (se houver)
+├── integracoes/
+├── pdp/
+├── prisma/              # schema/migrations (quando iniciar implementação)
+├── public/
+│   └── placeholders/
+├── src/                 # app (quando iniciar implementação)
+│   ├── app/
+│   ├── modules/
+│   ├── components/
+│   ├── lib/
+│   └── server/
+└── tests/
+    ├── unit/
+    └── e2e/
 ```
 
-## Regras de ouro
+## Documentação-chave
 
-- **Nada de números inventados:** custos, taxas, prazos, comissões e impostos variam por plataforma, categoria e regime. Use o que o usuário informou, consulte a fonte oficial ou marque `a confirmar`.
-- **Copy honesta:** sem promessas não comprovadas, selos inventados, escassez falsa ou características que o produto não tem.
-- **LGPD/CDC:** colete só os dados necessários; direito de arrependimento em compras online no Brasil (CDC art. 49) e demais pontos são orientação geral — recomende validação profissional quando o risco for relevante.
-- **Segredos:** tokens de API só em `.env` local (ignorado pelo Git); `.env.example` lista apenas os nomes. Nada de produção/publicação sem autorização explícita.
+- Plano: `PLANO.md`
+- Diagnóstico das referências: `docs/DIAGNOSTICO-REFERENCIAS.md`
+- Arquitetura aprovada (base): `docs/ARQUITETURA.md`
+- Design: `docs/design/`
 
-## Como testar
+## Como trabalhar (fluxo DRIL)
 
-- Catálogo: confira se todo SKU em `catalogo/catalogo.csv` tem linha em `catalogo/CATALOGO.md` e `financeiro/PRECIFICACAO.md` sem campos `a confirmar` críticos.
-- Integrações: se houver código em `integracoes/`, rode os testes locais (mocks, sem chamar API real) documentados no README da integração.
+1. **Criador**: briefing + arquitetura final + backlog/CA.
+2. **DRIL Designer**: identidade visual + design system + wireframes.
+3. **Dev**: implementação por feature pequena + testes.
+4. **QA**: homologação independente com evidências.
+5. **Dril**: índice, backup, handoff, aprovação de push.
+
+## Git
+
+- `git push` só com confirmação explícita do dono.
+- Não commitar `.env`, credenciais, tokens, dados pessoais de clientes.
