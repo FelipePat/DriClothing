@@ -1,8 +1,8 @@
 ﻿"use server";
 
-import { quoteShippingByCep, type ShippingQuoteResult } from "./quote";
+import { quoteShipping, type ShippingQuoteResult } from "./quote";
 
 export async function quoteShippingAction(cep: string): Promise<ShippingQuoteResult> {
-  // Cálculo local (regras configuráveis) + stub Melhor Envio. Sem chamadas externas.
-  return quoteShippingByCep(cep);
+  // Cálculo local (regras configuráveis) + Melhor Envio quando token existir (senão stub).
+  return quoteShipping({ cep });
 }

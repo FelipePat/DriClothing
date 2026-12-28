@@ -5,7 +5,7 @@
 - **Template:** `marketplace` (base docs) + planejamento de produto digital
 - **Slug:** `driclothing`
 - **Criado em:** 2026-12-28
-- **Atualizado em:** 2026-12-28
+- **Atualizado em:** 2026-12-28 (E3+E4 implementados; QA pendente)
 - **Repo alvo:** https://github.com/FelipePat/DriClothing.git (remote configurado; push só com confirmação explícita)
 
 ## Objetivo
@@ -108,25 +108,25 @@ Construir a loja virtual própria da DRIL com identidade visual autoral (streetw
 - [x] E2.6 SEO mínimo: metadata/OG/canonical em catálogo e PDP (generateMetadata). Sitemap/robots ficam pendentes. Evidência: `src/app/(store)/catalogo/page.tsx`, `src/app/(store)/catalogo/[slug]/page.tsx`.
 **CAs:** CA-MVP-01, CA-MVP-08.
 
-### Épico E3 — Carrinho e checkout (Fase 4b)
+### E3 - Carrinho e checkout (Fase 4b)
 **Dependências:** E2, E1.3. **Responsável:** Dev.
-- [ ] E3.1 Carrinho server-side/session token (criar/ler/atualizar/remover).
-- [ ] E3.2 UI carrinho (drawer/página) com subtotal e ações.
-- [ ] E3.3 Checkout: formulário contato/endereço com validação.
-- [ ] E3.4 ShippingProvider + regras por CEP/faixa/zona (Sedex/motoboy).
-- [ ] E3.5 Cálculo de totais no servidor (subtotal/frete/total).
-- [ ] E3.6 Criação de pedido snapshot + reserva/validação de estoque.
-**CAs:** CA-MVP-02, CA-MVP-03, CA-MVP-05 (parcial).
+- [x] E3.1 Carrinho server-side/session token (criar/ler/atualizar/remover). Evidência: `src/modules/cart/actions.ts` (cookie `dril_cart_token`, DB `carts/cart_items`, getOrCreateCartId, add/update/remove).
+- [x] E3.2 UI carrinho (página) com subtotal e ações. Evidência: `src/app/(store)/carrinho/page.tsx`, `src/components/store/cart-items.tsx` (qtd +/-/remover, subtotal, aviso de item indisponível).
+- [x] E3.3 Checkout: formulário contato/endereço com validação. Evidência: `src/app/(store)/checkout/page.tsx`, `src/components/store/checkout-form.tsx`, `src/modules/checkout/schemas.ts` (Zod server-side).
+- [x] E3.4 ShippingProvider + regras por CEP/faixa/zona (Sedex/motoboy). Evidência: `src/modules/shipping/quote.ts` (MotoboyLocalProvider Z1/Z2/Z3 por faixa CEP; MelhorEnvioApiProvider quando `MELHOR_ENVIO_TOKEN` existe; fallback stub "A cotar" sem token; sem inventar cotação). Action: `src/modules/shipping/actions.ts`.
+- [x] E3.5 Cálculo de totais no servidor (subtotal/frete/total). Evidência: `src/lib/order-utils.ts`, `src/modules/checkout/actions.ts` (recalcula subtotal/frete no servidor, não confia no cliente).
+- [x] E3.6 Criação de pedido snapshot + reserva/validação de estoque. Evidência: `src/modules/checkout/actions.ts` (transação: revalida estoque/preço, `updateMany` condicional anti-oversell, cria order+items snapshot, cria `inventory_movements` ORDER_RESERVED, marca cart CONVERTED).
+**CAs alvo:** CA-MVP-02, CA-MVP-03, CA-MVP-05 (parcial) — pendente homologação QA.
 
-### Épico E4 — Pagamento Mercado Pago (Fase 6a/MVP)
+### E4 - Pagamento Mercado Pago (Fase 6a/MVP)
 **Dependências:** E3, credenciais sandbox (ou mock). **Responsável:** Dev.
-- [ ] E4.1 PaymentProvider interface + adapter Mercado Pago sandbox.
-- [ ] E4.2 Criar preferência/checkout de pagamento e persistir transação.
-- [ ] E4.3 Endpoint de webhook com verificação + idempotência (`webhook_events`).
-- [ ] E4.4 Consulta/atualização de status de pagamento (fonte de verdade).
-- [ ] E4.5 Página de retorno/pendência/sucesso/falha.
-- [ ] E4.6 Testes com fixtures (aprovado, pendente, falho, webhook duplicado).
-**CAs:** CA-MVP-04, CA-MVP-05.
+- [x] E4.1 PaymentProvider interface + adapter Mercado Pago sandbox. Evidência: `src/modules/integrations/payments/mercadopago.ts` (`PaymentProvider`, `MercadoPagoPaymentProvider` com preference/checkout, `MockPaymentProvider` quando sem credenciais).
+- [x] E4.2 Criar preferência/checkout de pagamento e persistir transação. Evidência: `createOrderAction` cria pagamento após pedido e persiste `payment_transactions` (idempotencyKey `order:<id>:create`).
+- [x] E4.3 Endpoint de webhook com verificação + idempotência (`webhook_events`). Evidência: `src/app/api/webhooks/mercadopago/route.ts` (upsert por provider+eventId, ignora já processado, consulta status no provider, atualiza pedido/transação em transação DB). Regra pura testada em `webhook-idempotency.ts`.
+- [x] E4.4 Consulta/atualização de status de pagamento (fonte de verdade). Evidência: `getPaymentStatus()` consulta `/v1/payments/:id` no MP; webhook usa status consultado (não confia só no payload).
+- [x] E4.5 Página de retorno/pendência/sucesso/falha. Evidência: `src/app/(store)/pedido/[number]/retorno/page.tsx` + `src/components/store/mock-payment-controls.tsx` (simulação apenas provider MOCK).
+- [x] E4.6 Testes com fixtures (aprovado, pendente, falho, webhook duplicado). Evidência: `tests/unit/webhook-idempotency.test.ts` (decisão idempotente + mock provider), `tests/unit/cart.test.ts`, `tests/unit/order-utils.test.ts`, `tests/unit/shipping-quote.test.ts`. Limitação: sem teste de integração real com DB/MP (depende de Postgres/credenciais).
+**CAs alvo:** CA-MVP-04, CA-MVP-05 — pendente homologação QA.
 
 ### Épico E5 — Admin básico (Fase 5)
 **Dependências:** E1.5, E1.3. **Responsável:** Dev.

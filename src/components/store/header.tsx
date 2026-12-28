@@ -2,7 +2,8 @@ import Link from "next/link";
 
 const navItems = [
   { href: "/catalogo", label: "Catálogo" },
-  { href: "/catalogo?categoria=camisetas", label: "Camisetas" }
+  { href: "/catalogo?categoria=camisetas", label: "Camisetas" },
+  { href: "/carrinho", label: "Carrinho" }
 ];
 
 export function StoreHeader() {
@@ -24,7 +25,13 @@ export function StoreHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-4">
-          <span className="font-mono text-[12px] uppercase tracking-[0.08em] text-concrete-700">
+          <Link
+            href="/carrinho"
+            className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-950 hover:text-olive-700"
+          >
+            Carrinho
+          </Link>
+          <span className="hidden font-mono text-[12px] uppercase tracking-[0.08em] text-concrete-700 sm:inline">
             Curitiba / BR
           </span>
           <Link
