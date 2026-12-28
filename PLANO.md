@@ -100,12 +100,12 @@ Construir a loja virtual própria da DRIL com identidade visual autoral (streetw
 **Entrega:** app builda/testa localmente; login admin protegido por middleware+RBAC; banco migra/seed quando `DATABASE_URL` configurado. Limitação: execução real com DB não validada neste ambiente (Postgres não configurado aqui).
 ### Épico E2 — Catálogo e vitrine (Fase 4a)
 **Dependências:** E1. **Responsável:** Dev + Designer.
-- [ ] E2.1 Modelagem e queries de catálogo (produtos ativos, PDP por slug, variantes).
-- [ ] E2.2 Home com vitrine/editorial DRIL + produtos destacados.
-- [ ] E2.3 Página catálogo/listagem com filtros básicos (categoria/tamanho) se baixo custo.
-- [ ] E2.4 PDP com galeria, preço, seleção de tamanho, estado sem estoque, CTA de compra.
-- [ ] E2.5 Placeholders de imagem e integração de StorageProvider (local/s3).
-- [ ] E2.6 SEO mínimo: metadata, OG, sitemap/robots básicos.
+- [x] E2.1 Modelagem e queries de catálogo (produtos ativos, PDP por slug, variantes, filtros, fallback sem DB). Evidência: `src/modules/catalog/queries.ts`.
+- [x] E2.2 Home com vitrine/editorial DRIL + produtos destacados (mantido/aprimorado). Evidência: `src/app/(store)/page.tsx`.
+- [x] E2.3 Página catálogo/listagem com filtros básicos (categoria, coleção, tamanho, busca) via querystring GET. Evidência: `src/app/(store)/catalogo/page.tsx`.
+- [x] E2.4 PDP com galeria (placeholder), preço, seleção de tamanho, estado sem estoque, guia de medidas (placeholder), frete por CEP e CTA adicionar ao carrinho (stub E3). Evidência: `src/app/(store)/catalogo/[slug]/page.tsx`, `src/components/store/product-purchase-box.tsx`, `src/components/store/shipping-calculator.tsx`.
+- [x] E2.5 Placeholders de imagem mantidos (local/public). StorageProvider S3 real permanece pendente (adapter/integração futura). Evidência: imagens por URL/placeholder no admin e `public/placeholders/`.
+- [x] E2.6 SEO mínimo: metadata/OG/canonical em catálogo e PDP (generateMetadata). Sitemap/robots ficam pendentes. Evidência: `src/app/(store)/catalogo/page.tsx`, `src/app/(store)/catalogo/[slug]/page.tsx`.
 **CAs:** CA-MVP-01, CA-MVP-08.
 
 ### Épico E3 — Carrinho e checkout (Fase 4b)
@@ -130,12 +130,12 @@ Construir a loja virtual própria da DRIL com identidade visual autoral (streetw
 
 ### Épico E5 — Admin básico (Fase 5)
 **Dependências:** E1.5, E1.3. **Responsável:** Dev.
-- [ ] E5.1 Lista/criação/edição de produtos.
-- [ ] E5.2 Gestão de variantes (SKU, tamanho, preço, estoque, ativo).
-- [ ] E5.3 Gestão de imagens (upload S3 ou placeholder/local).
-- [ ] E5.4 Lista/detalhe de pedidos + atualização de status.
-- [ ] E5.5 Gestão simples de categorias.
-- [ ] E5.6 Auditoria mínima (inventory_movements / status changes).
+- [x] E5.1 Lista/criação/edição/exclusão de produtos (admin). Evidência: `src/app/admin/(dashboard)/produtos/*`, `src/modules/admin/actions.ts`.
+- [x] E5.2 Gestão de variantes (SKU, tamanho, preço em centavos, estoque, ativo). Evidência: tela de edição do produto + actions create/update/deleteVariantAction.
+- [x] E5.3 Gestão de imagens por URL/placeholder (add/remove). Upload S3 real pendente (sem credenciais). Evidência: actions addImageAction/deleteImageAction.
+- [ ] E5.4 Lista/detalhe de pedidos + atualização de status (pendente - depende E3/E4).
+- [x] E5.5 Gestão simples de categorias e coleções (CRUD básico). Evidência: `/admin/categorias`, `/admin/colecoes`.
+- [x] E5.6 Auditoria mínima de estoque: ajuste manual gera `inventory_movements` (transação com atualização de estoque). Evidência: `adjustStockAction` + exibição dos últimos movimentos na tela do produto.
 **CAs:** CA-MVP-06, CA-MVP-07.
 
 ### Épico E6 — Qualidade, segurança e lançamento (Fase 7)
@@ -180,6 +180,7 @@ Caminho crítico MVP: **E0 → E1 → E2 → E3 → E4 → E6**.
 - 2026-12-28: Migration inicial criada como prisma/migrations/20260328000000_init/migration.sql via prisma migrate diff (sem DB rodando no ambiente). Requer DATABASE_URL válido para aplicar. (Dev)
 - 2026-12-28: Páginas de loja com fallback placeholder quando DB indisponível; admin mostra aviso de DB não conectado. Isso permite build/lint/typecheck/test sem Postgres local. (Dev)
 - 2026-12-28: .gitignore reforçado para .next/, out/, .vercel/, prisma/dev.db. Sem .env commitado. (Dev)
+- 2026-12-28: E2+E5 (MVP) implementados (Dev). Catálogo real com filtros (categoria/coleção/tamanho/busca), PDP com galeria/variantes/estoque/guia de medidas/frete por CEP (motoboy Z1/Z2/Z3 por faixas CEP provisórias configuráveis + Correios/Melhor Envio stub "a cotar" sem token) e CTA de carrinho stub (E3). Admin CRUD: produtos, variantes, imagens URL/placeholder, categorias, coleções e ajuste de estoque com inventory_movement transacional. RBAC server-side nas actions. Testes: +14 (shipping quote + admin schemas). Sem push, sem .env, sem artes finais. (Dev)
 - 2026-12-28: Aviso npm: 
 ext@14.2.5 tem advisory de segurança (mensagem do npm install). Recomenda-se atualizar para versão patch 14.2.x segura antes de exposição pública. (Dev)
 ## Riscos / bloqueios
@@ -192,9 +193,10 @@ ext@14.2.5 tem advisory de segurança (mensagem do npm install). Recomenda-se at
 
 ## Próximo passo (acionar Dev/QA)
 
-1. **Validar local com DB real:** configurar `.env` com `DATABASE_URL` Postgres, rodar `npm run db:generate && npm run db:migrate -- --name init && npm run db:seed && npm run dev`, testar login admin (`/admin/login`) e listagem `/admin/produtos`.
-2. **E2 (Catálogo):** queries reais de catálogo/PDP por slug, filtros básicos, estados de estoque, SEO mínimo. Reaproveitar schema/fallback já criado.
-3. **E5 (Admin CRUD):** CRUD produtos/variantes/imagens e categorias (pode paralelizar com E2/E3).
-4. **E3 (Carrinho/Checkout):** carrinho por session token, checkout, regras de frete por CEP/zona (motoboy Z1/Z2/Z3 + Melhor Envio).
-5. **QA (quando houver fluxo testável):** plano de testes por CA e homologação independente.
-6. **Segurança:** atualizar Next.js para patch 14.2.x seguro antes de publicar.
+1. **Validar local com DB real:** configurar `.env` com `DATABASE_URL` Postgres, rodar `npm run db:generate && npm run db:migrate && npm run db:seed && npm run dev`. Testar: catálogo com filtros, PDP com seleção de tamanho + cálculo de frete por CEP (ex.: 80030-000 = Z1 R$15; 81500-000 = Z2 R$20; 83500-000 = Z3 R$28; 01001-000 = motoboy indisponível + Correios a cotar), login admin, CRUD produto/variante/imagem/categoria/coleção e ajuste de estoque (ver movimento).
+2. **E3 (Carrinho/Checkout):** carrinho por session token, persistência, resumo/subtotal, checkout com validação server-side, criação de pedido snapshot e revalidação de estoque. Ligar CTA "Adicionar ao carrinho" ao carrinho real.
+3. **E4 (Pagamento Mercado Pago sandbox):** PaymentProvider adapter + preferência/checkout + webhook idempotente (`webhook_events`) + página de retorno.
+4. **E5 restante:** E5.4 lista/detalhe de pedidos + atualização de status (após E3/E4).
+5. **E2 pendente menor:** sitemap/robots e StorageProvider S3 real (quando houver credenciais).
+6. **QA (quando houver fluxo testável):** plano de testes por CA e homologação independente.
+7. **Segurança:** atualizar Next.js para patch 14.2.x seguro antes de publicar.

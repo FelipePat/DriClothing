@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -6,7 +6,9 @@ import { signOut } from "next-auth/react";
 
 const nav = [
   { href: "/admin", label: "Dashboard" },
-  { href: "/admin/produtos", label: "Produtos" }
+  { href: "/admin/produtos", label: "Produtos" },
+  { href: "/admin/categorias", label: "Categorias" },
+  { href: "/admin/colecoes", label: "Coleções" }
 ];
 
 export function AdminShell({ children, userEmail }: { children: React.ReactNode; userEmail: string }) {
@@ -21,7 +23,7 @@ export function AdminShell({ children, userEmail }: { children: React.ReactNode;
             </Link>
             <nav className="hidden items-center gap-4 md:flex" aria-label="Admin">
               {nav.map((item) => {
-                const active = pathname === item.href;
+                const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href));
                 return (
                   <Link
                     key={item.href}
@@ -47,6 +49,16 @@ export function AdminShell({ children, userEmail }: { children: React.ReactNode;
             </button>
           </div>
         </div>
+        <nav className="mx-auto flex max-w-admin gap-4 overflow-x-auto border-t border-concrete-200 px-4 py-3 md:hidden" aria-label="Admin mobile">
+          {nav.map((item) => {
+            const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href));
+            return (
+              <Link key={item.href} href={item.href} className={`whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.08em] ${active ? "text-ink-950 underline underline-offset-4" : "text-concrete-700"}`}>
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
       </header>
       <main className="mx-auto max-w-admin px-4 py-8 md:px-6">{children}</main>
     </div>
