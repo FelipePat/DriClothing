@@ -98,7 +98,7 @@ Quando a loja existir, a DRIL terá um canal próprio de venda com cara de marca
 - **Stack aprovada:** Next.js + TypeScript + PostgreSQL + Prisma + adapters (monólito modular).
 - **Deploy MVP:** Vercel + Postgres gerenciado + storage S3-compatible.
 - **Operação inicial:** Brasil, PT-BR, BRL.
-- **Frete inicial:** Correios direto + Sedex + motoboy Curitiba e região.
+- **Frete inicial:** Melhor Envio (Correios/Sedex, cotação por CEP) + motoboy Curitiba e região (cliente pode optar por Correios mesmo em Curitiba). Motoboy MVP: Z1 R$15, Z2 R$20, Z3 R$28 (sede Centro Cívico; RM a detalhar).
 - **Pagamento inicial:** Mercado Pago (adapter, sandbox primeiro).
 - **Workspace:** HD externo USB; evitar `node_modules`/caches pesados versionados; comandos relativos à raiz do projeto.
 - **LGPD:** coletar apenas dados necessários (nome, contato, endereço, CPF quando exigido pelo provider — **Premissa**); não expor dados pessoais em logs/docs/Git.

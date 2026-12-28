@@ -22,7 +22,7 @@ Construir uma loja própria da DRIL, operável comercialmente, com identidade vi
 | Auth | Auth.js (Credentials) + RBAC | Controle próprio, sem lock-in; admin protegido |
 | Storage | S3-compatible (Cloudflare R2 / S3 / Supabase Storage) via adapter | Mídia fora do Git; troca por config |
 | Pagamento | Mercado Pago via adapter (sandbox primeiro) | Aprovado; provider isolado |
-| Frete | Adapter Correios/Sedex + motoboy Curitiba/região por regras CEP/faixa/zona | Aprovado; configurável sem hardcode |
+| Frete | Adapter Melhor Envio (cotação Correios/Sedex por CEP/peso) + motoboy por zona/CEP | Melhor Envio no MVP; motoboy Z1 R$15 / Z2 R$20 / Z3 R$28 (sede Centro Cívico); cliente pode escolher Correios mesmo em Curitiba; cobertura RM a detalhar |
 | E-mail | Adapter (Resend/SMTP/SES) | Transacionais; envio real só com credencial |
 | Testes | Vitest (unit/domain/integration) + Playwright (e2e smoke) + ESLint + typecheck | Confiança mínima antes de QA |
 | Deploy MVP | Vercel + Postgres gerenciado + storage S3-compatible | Aprovado |
