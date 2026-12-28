@@ -89,15 +89,15 @@ Construir a loja virtual própria da DRIL com identidade visual autoral (streetw
 
 ### Épico E1 — Fundação técnica (Fase 3)
 **Dependências:** E0.3, E0.5 (tokens mínimos). **Responsável:** Dev.
-- [ ] E1.1 Bootstrap Next.js + TypeScript + Tailwind + ESLint + Vitest + Playwright (estrutura do repo).
-- [ ] E1.2 Configurar Prisma + PostgreSQL + scripts de migration/seed (`db:migrate`, `db:seed`).
-- [ ] E1.3 Implementar schema MVP (users, customers, addresses, categories, products, variants, images, carts, orders, payments, webhooks, inventory).
-- [ ] E1.4 Implementar `.env.example` completo + loader/validação de env no server.
-- [ ] E1.5 Implementar Auth.js credenciais + RBAC (`ADMIN`) + proteção de rotas admin.
-- [ ] E1.6 Criar layout base (store/admin), tokens visuais DRIL e componentes UI mínimos.
-- [ ] E1.7 Seed: admin dev, categorias, produtos/variantes placeholder, regras de frete exemplo.
-**Entrega:** app roda local, login admin funciona, banco migra/seed.
-
+- [x] E1.1 Bootstrap Next.js + TypeScript + Tailwind + ESLint + Vitest (estrutura do repo). Evidência: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` ok (2026-12-28).
+- [x] E1.2 Configurar Prisma + PostgreSQL + scripts de migration/seed (`db:migrate`, `db:seed`, `db:generate`). Evidência: `prisma/schema.prisma`, `prisma/migrations/20260328000000_init/migration.sql`, `prisma/seed.ts`.
+- [x] E1.3 Implementar schema MVP (users, customers, addresses, categories, collections, products, variants, images, carts, orders, payments, webhooks, inventory/coupons). Evidência: `prisma/schema.prisma`.
+- [x] E1.4 Implementar `.env.example` completo + loader/validação de env no server. Evidência: `.env.example`, `src/lib/env.ts`.
+- [x] E1.5 Implementar NextAuth credenciais + RBAC (`ADMIN`) + proteção de rotas admin. Evidência: `src/server/auth.ts`, `src/app/api/auth/[...nextauth]/route.ts`, `src/middleware.ts`, `src/app/admin/(dashboard)/layout.tsx`.
+- [x] E1.6 Criar layout base (store/admin), tokens visuais DRIL e componentes UI mínimos. Evidência: `src/app/globals.css`, `tailwind.config.ts`, `src/components/store/*`, `src/components/admin/*`, páginas `/`, `/catalogo`, `/admin/login`, `/admin`.
+- [x] E1.7 Seed: admin dev, categorias, produtos/variantes placeholder, regras de frete exemplo. Evidência: `prisma/seed.ts`, `src/config/shipping-rules.ts`.
+- [ ] E1.8 Playwright e2e (smoke) — pendente (não instalado no E1 para manter fundação leve; planejar em E6/E2).
+**Entrega:** app builda/testa localmente; login admin protegido por middleware+RBAC; banco migra/seed quando `DATABASE_URL` configurado. Limitação: execução real com DB não validada neste ambiente (Postgres não configurado aqui).
 ### Épico E2 — Catálogo e vitrine (Fase 4a)
 **Dependências:** E1. **Responsável:** Dev + Designer.
 - [ ] E2.1 Modelagem e queries de catálogo (produtos ativos, PDP por slug, variantes).
@@ -175,6 +175,13 @@ Caminho crítico MVP: **E0 → E1 → E2 → E3 → E4 → E6**.
 - 2026-12-28: Repo GitHub `FelipePat/DriClothing`: iniciar estrutura/documentação após aprovação explícita de push. (dono)
 - 2026-12-28: Fase 2 consolidada (Criador): briefing, arquitetura e backlog/CA detalhados em docs/PLANO; sem mudança de escopo, apenas detalhamento das decisões aprovadas. (Criador)
 
+- 2026-12-28: E1 fundação implementada (Dev). Stack efetiva: Next.js 14.2.5 (App Router) + TS + Tailwind 3 + ESLint + Vitest + Prisma 5 + NextAuth v4 (credentials/JWT) + bcryptjs + Zod. Decisão pragmática: NextAuth v4 em vez de Auth.js v5 beta pela estabilidade no App Router; RBAC por role no JWT + middleware + checagem server-side no layout admin. (Dev)
+- 2026-12-28: Schema Prisma inclui coleções e cupons (previstos na arquitetura/pós-MVP) além das tabelas núcleo do E1; sem lógica de negócio ainda. (Dev)
+- 2026-12-28: Migration inicial criada como prisma/migrations/20260328000000_init/migration.sql via prisma migrate diff (sem DB rodando no ambiente). Requer DATABASE_URL válido para aplicar. (Dev)
+- 2026-12-28: Páginas de loja com fallback placeholder quando DB indisponível; admin mostra aviso de DB não conectado. Isso permite build/lint/typecheck/test sem Postgres local. (Dev)
+- 2026-12-28: .gitignore reforçado para .next/, out/, .vercel/, prisma/dev.db. Sem .env commitado. (Dev)
+- 2026-12-28: Aviso npm: 
+ext@14.2.5 tem advisory de segurança (mensagem do npm install). Recomenda-se atualizar para versão patch 14.2.x segura antes de exposição pública. (Dev)
 ## Riscos / bloqueios
 - **P1 Frete motoboy (bloqueante para valores reais):** faltam áreas/CEP, preço e prazo de Curitiba/região.
 - **P2 Correios direto (bloqueante de implementação):** definir se MVP usa tabela manual ou API/contrato Correios.
@@ -183,8 +190,11 @@ Caminho crítico MVP: **E0 → E1 → E2 → E3 → E4 → E6**.
 - **P5 Catálogo inicial:** produtos, tamanhos, medidas, fotos/arte.
 - **P6 Domínio/produção:** só na fase de publicação.
 
-## Próximo passo (acionar Dev)
-1. Dono validar premissas P1-P5 do `docs/BRIEFING.md`.
-2. DRIL Designer fechar `docs/design/DESIGN-SYSTEM.md` e `docs/design/WIREFRAMES.md` (mínimo para E1/E2).
-3. **Acionar Dev para E1 (Fundação):** bootstrap Next.js+TS+Prisma+Auth+layout base, migrations/seed, `.env.example` completo, lint/typecheck/testes passando (sem implementar regras de negócio completas além do necessário ao esqueleto). 
-4. Após E1, Dev segue E2→E3→E4 com PRs/commits pequenos e evidências para QA.
+## Próximo passo (acionar Dev/QA)
+
+1. **Validar local com DB real:** configurar `.env` com `DATABASE_URL` Postgres, rodar `npm run db:generate && npm run db:migrate -- --name init && npm run db:seed && npm run dev`, testar login admin (`/admin/login`) e listagem `/admin/produtos`.
+2. **E2 (Catálogo):** queries reais de catálogo/PDP por slug, filtros básicos, estados de estoque, SEO mínimo. Reaproveitar schema/fallback já criado.
+3. **E5 (Admin CRUD):** CRUD produtos/variantes/imagens e categorias (pode paralelizar com E2/E3).
+4. **E3 (Carrinho/Checkout):** carrinho por session token, checkout, regras de frete por CEP/zona (motoboy Z1/Z2/Z3 + Melhor Envio).
+5. **QA (quando houver fluxo testável):** plano de testes por CA e homologação independente.
+6. **Segurança:** atualizar Next.js para patch 14.2.x seguro antes de publicar.

@@ -1,7 +1,16 @@
-# Segredos e ambiente local
+﻿# Segredos e ambiente local
 .env
 .env.*
 !.env.example
+
+# Next.js
+.next/
+out/
+.vercel/
+
+# Prisma local (nunca usar sqlite em prod; arquivo local de dev)
+prisma/dev.db
+prisma/dev.db-journal
 
 # Python
 __pycache__/
@@ -27,7 +36,7 @@ npm-debug.log*
 Thumbs.db
 desktop.ini
 
-# Logs e temporários
+# Logs e temporǭrios
 *.log
 *.tmp
 tmp/
