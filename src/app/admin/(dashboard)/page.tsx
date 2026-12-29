@@ -54,15 +54,16 @@ export default async function AdminDashboardPage() {
         </div>
         <div className="border border-ink-950 bg-surface p-5">
           <p className="label-meta">Status</p>
-          <p className="mt-3 font-display text-2xl uppercase">E2+E5</p>
-          <p className="mt-2 text-sm text-concrete-700">Catálogo + admin CRUD base.</p>
+          <p className="mt-3 font-display text-2xl uppercase">E1-E6</p>
+          <p className="mt-2 text-sm text-concrete-700">MVP técnico pronto para QA (pendente homologação).</p>
         </div>
       </div>
 
       <div className="mt-8 border border-concrete-200 bg-surface p-5">
         <h2 className="font-body text-lg font-semibold uppercase tracking-[0.02em]">Atalhos</h2>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link href="/admin/produtos/novo" className="btn-primary">Novo produto</Link>
+          <Link href="/admin/pedidos" className="btn-primary">Pedidos</Link>
+          <Link href="/admin/produtos/novo" className="btn-secondary">Novo produto</Link>
           <Link href="/admin/produtos" className="btn-secondary">Produtos</Link>
           <Link href="/admin/categorias" className="btn-secondary">Categorias</Link>
           <Link href="/admin/colecoes" className="btn-secondary">Coleções</Link>
@@ -72,9 +73,10 @@ export default async function AdminDashboardPage() {
       <div className="mt-6 border border-concrete-200 bg-surface p-5">
         <h2 className="font-body text-lg font-semibold uppercase tracking-[0.02em]">Próximos passos</h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-concrete-700">
-          <li>Carrinho (E3): sessão/token, itens, subtotal e revalidação de estoque.</li>
-          <li>Checkout (E3): endereço/CEP, cotação frete real (Melhor Envio com token) e criação de pedido.</li>
-          <li>Pagamento (E4): Mercado Pago sandbox + webhook idempotente.</li>
+          <li>Validar com DB real (migrations + seed) e executar fluxo completo de compra em sandbox/mock.</li>
+          <li>Configurar credenciais Mercado Pago sandbox e Melhor Envio quando disponíveis.</li>
+          <li>Rodar QA independente (docs/qa/PLANO-DE-TESTES.md) e registrar laudo.</li>
+          <li>Atualizar Next.js para patch seguro antes de publicação.</li>
         </ul>
       </div>
     </div>

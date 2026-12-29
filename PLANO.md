@@ -5,7 +5,7 @@
 - **Template:** `marketplace` (base docs) + planejamento de produto digital
 - **Slug:** `driclothing`
 - **Criado em:** 2026-12-28
-- **Atualizado em:** 2026-12-28 (E3+E4 implementados; QA pendente)
+- **Atualizado em:** 2026-12-28 (E5.4 + E6 técnico implementados; QA pendente)
 - **Repo alvo:** https://github.com/FelipePat/DriClothing.git (remote configurado; push só com confirmação explícita)
 
 ## Objetivo
@@ -98,6 +98,7 @@ Construir a loja virtual própria da DRIL com identidade visual autoral (streetw
 - [x] E1.7 Seed: admin dev, categorias, produtos/variantes placeholder, regras de frete exemplo. Evidência: `prisma/seed.ts`, `src/config/shipping-rules.ts`.
 - [ ] E1.8 Playwright e2e (smoke) — pendente (não instalado no E1 para manter fundação leve; planejar em E6/E2).
 **Entrega:** app builda/testa localmente; login admin protegido por middleware+RBAC; banco migra/seed quando `DATABASE_URL` configurado. Limitação: execução real com DB não validada neste ambiente (Postgres não configurado aqui).
+
 ### Épico E2 — Catálogo e vitrine (Fase 4a)
 **Dependências:** E1. **Responsável:** Dev + Designer.
 - [x] E2.1 Modelagem e queries de catálogo (produtos ativos, PDP por slug, variantes, filtros, fallback sem DB). Evidência: `src/modules/catalog/queries.ts`.
@@ -133,20 +134,20 @@ Construir a loja virtual própria da DRIL com identidade visual autoral (streetw
 - [x] E5.1 Lista/criação/edição/exclusão de produtos (admin). Evidência: `src/app/admin/(dashboard)/produtos/*`, `src/modules/admin/actions.ts`.
 - [x] E5.2 Gestão de variantes (SKU, tamanho, preço em centavos, estoque, ativo). Evidência: tela de edição do produto + actions create/update/deleteVariantAction.
 - [x] E5.3 Gestão de imagens por URL/placeholder (add/remove). Upload S3 real pendente (sem credenciais). Evidência: actions addImageAction/deleteImageAction.
-- [ ] E5.4 Lista/detalhe de pedidos + atualização de status (pendente - depende E3/E4).
+- [x] E5.4 Lista/detalhe de pedidos + atualização de status (pedido/fulfillment) com validação de transição e RBAC. Evidência: `src/app/admin/(dashboard)/pedidos/page.tsx`, `src/app/admin/(dashboard)/pedidos/[number]/page.tsx`, `src/modules/orders/queries.ts`, actions `updateOrderStatusAction`/`updateOrderShippingStatusAction` em `src/modules/admin/actions.ts`, link no `src/components/admin/admin-shell.tsx`.
 - [x] E5.5 Gestão simples de categorias e coleções (CRUD básico). Evidência: `/admin/categorias`, `/admin/colecoes`.
 - [x] E5.6 Auditoria mínima de estoque: ajuste manual gera `inventory_movements` (transação com atualização de estoque). Evidência: `adjustStockAction` + exibição dos últimos movimentos na tela do produto.
 **CAs:** CA-MVP-06, CA-MVP-07.
 
 ### Épico E6 — Qualidade, segurança e lançamento (Fase 7)
 **Dependências:** E2-E5. **Responsável:** QA + Dev.
-- [ ] E6.1 Plano de testes por CA (`docs/qa/PLANO-DE-TESTES.md`) atualizado.
-- [ ] E6.2 Testes unitários domínio (cart, pricing, shipping rules, order status).
-- [ ] E6.3 Testes integração (checkout/pedido/webhook idempotente).
-- [ ] E6.4 Smoke e2e (compra sandbox + admin básico).
-- [ ] E6.5 Checklist segurança/LGPD/segredos.
-- [ ] E6.6 Checklist de lançamento e runbook de ambiente.
-**CAs:** CA-MVP-07, todos os CAs MVP.
+- [x] E6.1 Plano de testes por CA (`docs/qa/PLANO-DE-TESTES.md`) criado/atualizado (baseado nos CAs MVP).
+- [x] E6.2 Testes unitários domínio (cart, pricing, shipping rules, order status, rate limit). Evidência: `tests/unit/status-and-rate-limit.test.ts` + suíte existente (47 testes).
+- [ ] E6.3 Testes integração (checkout/pedido/webhook idempotente com DB real) — pendente (requer Postgres/credenciais).
+- [ ] E6.4 Smoke e2e (compra sandbox + admin básico) — pendente (Playwright não instalado; validar manualmente com DB).
+- [x] E6.5 Checklist segurança/LGPD/segredos (técnico MVP): headers de segurança no Next, rate limit best-effort in-memory (login e webhook MP), validação de content-type/tamanho no webhook, robots.txt + sitemap.xml, páginas institucionais placeholder "a confirmar" sem texto jurídico inventado. Evidência: `next.config.js`, `src/lib/rate-limit.ts`, `src/server/auth.ts`, `src/app/api/webhooks/mercadopago/route.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`, `src/app/(store)/{trocas,privacidade,termos,contato}/page.tsx`.
+- [x] E6.6 Checklist de lançamento atualizado. Evidência: `operacao/CHECKLIST-LANCAMENTO.md`.
+**CAs:** CA-MVP-07, todos os CAs MVP (homologação QA pendente).
 
 ## Dependências e sequência
 
@@ -174,15 +175,16 @@ Caminho crítico MVP: **E0 → E1 → E2 → E3 → E4 → E6**.
 - 2026-12-28: Slug/pasta local definido como `driclothing` (igual ao repo). (dono)
 - 2026-12-28: Repo GitHub `FelipePat/DriClothing`: iniciar estrutura/documentação após aprovação explícita de push. (dono)
 - 2026-12-28: Fase 2 consolidada (Criador): briefing, arquitetura e backlog/CA detalhados em docs/PLANO; sem mudança de escopo, apenas detalhamento das decisões aprovadas. (Criador)
-
 - 2026-12-28: E1 fundação implementada (Dev). Stack efetiva: Next.js 14.2.5 (App Router) + TS + Tailwind 3 + ESLint + Vitest + Prisma 5 + NextAuth v4 (credentials/JWT) + bcryptjs + Zod. Decisão pragmática: NextAuth v4 em vez de Auth.js v5 beta pela estabilidade no App Router; RBAC por role no JWT + middleware + checagem server-side no layout admin. (Dev)
 - 2026-12-28: Schema Prisma inclui coleções e cupons (previstos na arquitetura/pós-MVP) além das tabelas núcleo do E1; sem lógica de negócio ainda. (Dev)
 - 2026-12-28: Migration inicial criada como prisma/migrations/20260328000000_init/migration.sql via prisma migrate diff (sem DB rodando no ambiente). Requer DATABASE_URL válido para aplicar. (Dev)
 - 2026-12-28: Páginas de loja com fallback placeholder quando DB indisponível; admin mostra aviso de DB não conectado. Isso permite build/lint/typecheck/test sem Postgres local. (Dev)
 - 2026-12-28: .gitignore reforçado para .next/, out/, .vercel/, prisma/dev.db. Sem .env commitado. (Dev)
 - 2026-12-28: E2+E5 (MVP) implementados (Dev). Catálogo real com filtros (categoria/coleção/tamanho/busca), PDP com galeria/variantes/estoque/guia de medidas/frete por CEP (motoboy Z1/Z2/Z3 por faixas CEP provisórias configuráveis + Correios/Melhor Envio stub "a cotar" sem token) e CTA de carrinho stub (E3). Admin CRUD: produtos, variantes, imagens URL/placeholder, categorias, coleções e ajuste de estoque com inventory_movement transacional. RBAC server-side nas actions. Testes: +14 (shipping quote + admin schemas). Sem push, sem .env, sem artes finais. (Dev)
-- 2026-12-28: Aviso npm: 
-ext@14.2.5 tem advisory de segurança (mensagem do npm install). Recomenda-se atualizar para versão patch 14.2.x segura antes de exposição pública. (Dev)
+- 2026-12-28: E5.4 implementado (Dev): admin de pedidos (lista/detalhe com itens, endereço snapshot, pagamentos e movimentos de estoque) + atualização de status de pedido/fulfillment com validação de transição no servidor e RBAC (requireAdmin + middleware). (Dev)
+- 2026-12-28: E6 hardening técnico (Dev): headers de segurança no Next config, rate limit best-effort in-memory (login e webhook MP), validação de content-type/tamanho no webhook, robots.txt + sitemap.xml, páginas institucionais placeholder (trocas/privacidade/termos/contato) marcadas "a confirmar" sem texto jurídico inventado, checklist de lançamento atualizado, plano de testes QA criado (`docs/qa/PLANO-DE-TESTES.md`). (Dev)
+- 2026-12-28: Aviso npm: next@14.2.5 tem advisory de segurança (mensagem do npm audit/install). Recomenda-se atualizar para versão patch 14.2.x segura antes de exposição pública. (Dev)
+
 ## Riscos / bloqueios
 - **P1 Frete motoboy (bloqueante para valores reais):** faltam áreas/CEP, preço e prazo de Curitiba/região.
 - **P2 Correios direto (bloqueante de implementação):** definir se MVP usa tabela manual ou API/contrato Correios.
@@ -191,12 +193,10 @@ ext@14.2.5 tem advisory de segurança (mensagem do npm install). Recomenda-se at
 - **P5 Catálogo inicial:** produtos, tamanhos, medidas, fotos/arte.
 - **P6 Domínio/produção:** só na fase de publicação.
 
-## Próximo passo (acionar Dev/QA)
+## Próximo passo (acionar QA / dono)
 
-1. **Validar local com DB real:** configurar `.env` com `DATABASE_URL` Postgres, rodar `npm run db:generate && npm run db:migrate && npm run db:seed && npm run dev`. Testar: catálogo com filtros, PDP com seleção de tamanho + cálculo de frete por CEP (ex.: 80030-000 = Z1 R$15; 81500-000 = Z2 R$20; 83500-000 = Z3 R$28; 01001-000 = motoboy indisponível + Correios a cotar), login admin, CRUD produto/variante/imagem/categoria/coleção e ajuste de estoque (ver movimento).
-2. **E3 (Carrinho/Checkout):** carrinho por session token, persistência, resumo/subtotal, checkout com validação server-side, criação de pedido snapshot e revalidação de estoque. Ligar CTA "Adicionar ao carrinho" ao carrinho real.
-3. **E4 (Pagamento Mercado Pago sandbox):** PaymentProvider adapter + preferência/checkout + webhook idempotente (`webhook_events`) + página de retorno.
-4. **E5 restante:** E5.4 lista/detalhe de pedidos + atualização de status (após E3/E4).
-5. **E2 pendente menor:** sitemap/robots e StorageProvider S3 real (quando houver credenciais).
-6. **QA (quando houver fluxo testável):** plano de testes por CA e homologação independente.
-7. **Segurança:** atualizar Next.js para patch 14.2.x seguro antes de publicar.
+1. **Validar local com DB real (dono/dev):** configurar `.env` com `DATABASE_URL` Postgres, rodar `npm run db:generate && npm run db:migrate && npm run db:seed && npm run dev`. Validar fluxo completo: catálogo → PDP → carrinho → checkout → pedido → retorno (MOCK/MP sandbox) → admin pedidos.
+2. **QA independente:** executar `docs/qa/PLANO-DE-TESTES.md`, registrar evidências e emitir laudo em `docs/qa/AAAA-MM-DD-laudo.md`. Não marcar CAs como homologados sem laudo.
+3. **Credenciais/configuração (dono):** Mercado Pago sandbox (`MERCADOPAGO_ACCESS_TOKEN`), `APP_URL`/`NEXTAUTH_URL`, regras de frete reais e dados legais/contato.
+4. **Pendências técnicas:** StorageProvider S3 real (quando houver credenciais), testes de integração com DB real, smoke e2e Playwright.
+5. **Segurança antes de publicar:** atualizar Next.js para patch 14.2.x seguro (npm audit) e revisar rate limit/borda para produção.

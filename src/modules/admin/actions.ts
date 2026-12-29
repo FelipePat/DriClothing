@@ -13,6 +13,7 @@ import {
   stockAdjustSchema,
   slugify
 } from "./schemas";
+import { canTransitionOrderStatus, canTransitionShippingStatus } from "@/modules/orders/service";
 
 export type ActionState = { ok: boolean; message: string };
 
@@ -370,4 +371,84 @@ function isPrismaUnique(e: unknown): boolean {
 function messageOf(e: unknown): string {
   if (e instanceof Error) return e.message;
   return "Erro inesperado.";
+}
+
+
+export async function updateOrderStatusAction(orderNumber: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    await requireAdmin();
+    const nextStatus = getString(fd, "status");
+    const notesInternal = getOptional(fd, "notesInternal");
+
+    if (!nextStatus) return err("Status obrigat3rio.");
+
+    const order = await prisma.order.findUnique({ where: { number: orderNumber }, select: { id: true, status: true, paymentStatus: true } });
+    if (!order) return err("Pedido nǜo encontrado.");
+
+    if (nextStatus === order.status) {
+      if (notesInternal !== null) {
+        await prisma.order.update({ where: { id: order.id }, data: { notesInternal } });
+        revalidatePath(`/admin/pedidos/${orderNumber}`);
+        return ok("Observa��ǜo atualizada.");
+      }
+      return ok("Nenhuma altera��ǜo.");
+    }
+
+    if (!canTransitionOrderStatus(order.status, nextStatus)) {
+      return err(`Transi��ǜo invǭlida: ${order.status} ��' ${nextStatus}.`);
+    }
+
+    // Regra de seguran��a: marcar como PAID manualmente s�� se paymentStatus jǭ estiver PAID
+    if (nextStatus === "PAID" && order.paymentStatus !== "PAID") {
+      return err("Nǜo Ǹ poss��vel marcar pedido como PAGO sem confirma��ǜo de pagamento (paymentStatus=PAID).");
+    }
+
+    await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        status: nextStatus as any,
+        ...(notesInternal !== null ? { notesInternal } : {})
+      }
+    });
+
+    revalidatePath(`/admin/pedidos/${orderNumber}`);
+    revalidatePath("/admin/pedidos");
+    revalidatePath(`/pedido/${orderNumber}`);
+    return ok(`Status atualizado para ${nextStatus}.`);
+  } catch (e: unknown) {
+    return err(messageOf(e));
+  }
+}
+
+export async function updateOrderShippingStatusAction(orderNumber: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    await requireAdmin();
+    const nextStatus = getString(fd, "shippingStatus");
+    if (!nextStatus) return err("Status de fulfillment obrigatǭrio.");
+
+    const order = await prisma.order.findUnique({ where: { number: orderNumber }, select: { id: true, shippingStatus: true, status: true } });
+    if (!order) return err("Pedido nǜo encontrado.");
+
+    if (nextStatus === order.shippingStatus) return ok("Nenhuma altera��ǜo.");
+    if (!canTransitionShippingStatus(order.shippingStatus, nextStatus)) {
+      return err(`Transi��ǜo de fulfillment invǭlida: ${order.shippingStatus} ��' ${nextStatus}.`);
+    }
+
+    // CoerǦncia m��nima: nǜo marcar enviado/entregue se pedido nǜo estǭ pago/processando/enviado
+    if ((nextStatus === "SHIPPED" || nextStatus === "DELIVERED") && !["PAID", "PROCESSING", "SHIPPED", "DELIVERED"].includes(order.status)) {
+      return err("Fulfillment de envio/entrega requer pedido pago ou em processamento.");
+    }
+
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { shippingStatus: nextStatus as any }
+    });
+
+    revalidatePath(`/admin/pedidos/${orderNumber}`);
+    revalidatePath("/admin/pedidos");
+    revalidatePath(`/pedido/${orderNumber}`);
+    return ok(`Fulfillment atualizado para ${nextStatus}.`);
+  } catch (e: unknown) {
+    return err(messageOf(e));
+  }
 }

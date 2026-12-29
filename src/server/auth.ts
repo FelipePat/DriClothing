@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAuthSecret } from "@/lib/env";
+import { rateLimit } from "@/lib/rate-limit";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -26,6 +27,10 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         const parsed = credentialsSchema.safeParse(credentials);
         if (!parsed.success) return null;
+
+        // Rate limit best-effort por e-mail (mitiga brute force; ver rate-limit.ts)
+        const rl = rateLimit(`login:${parsed.data.email.toLowerCase()}`, 10, 10 * 60 * 1000);
+        if (!rl.ok) return null;
 
         const user = await prisma.user.findUnique({
           where: { email: parsed.data.email.toLowerCase() }

@@ -6,6 +6,7 @@ import { signOut } from "next-auth/react";
 
 const nav = [
   { href: "/admin", label: "Dashboard" },
+  { href: "/admin/pedidos", label: "Pedidos" },
   { href: "/admin/produtos", label: "Produtos" },
   { href: "/admin/categorias", label: "Categorias" },
   { href: "/admin/colecoes", label: "Coleções" }

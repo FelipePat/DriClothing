@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getPaymentProvider } from "@/modules/integrations/payments/mercadopago";
+import { getClientIpFromHeaders, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -33,9 +34,25 @@ function extractPaymentId(payload: MPWebhookPayload): string | null {
 }
 
 export async function POST(req: Request) {
+  // Rate limit best-effort (serverless: por processo). Protege contra abuso/retry storm.
+  const ip = getClientIpFromHeaders(req.headers);
+  const rl = rateLimit(`webhook:mp:${ip}`, 120, 60 * 1000);
+  if (!rl.ok) {
+    return NextResponse.json({ ok: false, error: "rate_limited" }, { status: 429 });
+  }
+
+  const contentType = req.headers.get("content-type") || "";
+  if (contentType && !contentType.toLowerCase().includes("application/json")) {
+    return NextResponse.json({ ok: false, error: "unsupported_content_type" }, { status: 415 });
+  }
+
   let payload: MPWebhookPayload;
   try {
-    payload = (await req.json()) as MPWebhookPayload;
+    const raw = await req.text();
+    if (raw.length > 256 * 1024) {
+      return NextResponse.json({ ok: false, error: "payload_too_large" }, { status: 413 });
+    }
+    payload = JSON.parse(raw) as MPWebhookPayload;
   } catch {
     return NextResponse.json({ ok: false, error: "invalid_json" }, { status: 400 });
   }
