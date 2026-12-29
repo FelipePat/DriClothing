@@ -3,7 +3,7 @@
 - **Data:** 2026-12-28
 - **Responsável:** QA (homologação independente)
 - **Base:** `PLANO.md` (CAs MVP), `docs/ARQUITETURA.md`
-- **Status:** Pronto para execução (E6 técnico preparado)
+- **Status:** EXECUTADO PARCIALMENTE (2026-12-29) — laudo emitido em `docs/qa/2026-12-29-laudo.md` (REPROVADO). Checks automatizados passaram; fluxo runtime com DB/MP sandbox não executado neste ambiente.
 
 ## Escopo
 Homologar o MVP técnico: catálogo público, carrinho, checkout, pedido, pagamento Mercado Pago (sandbox/mock), admin básico, segurança mínima e preparação de lançamento.
