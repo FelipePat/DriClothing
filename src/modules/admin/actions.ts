@@ -142,7 +142,7 @@ export async function createVariantAction(productId: string, _prev: ActionState,
 
 export async function updateVariantAction(productId: string, variantId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   try {
-    await requireAdmin();
+    const session = await requireAdmin();
     const raw = {
       sku: getString(fd, "sku"),
       size: getString(fd, "size"),
@@ -154,10 +154,33 @@ export async function updateVariantAction(productId: string, variantId: string, 
     const parsed = variantSchema.safeParse(raw);
     if (!parsed.success) return err(parsed.error.issues[0]?.message || "Dados inválidos.");
 
-    // stockQty aqui é ajuste direto do cadastro; para trilha usar ação de ajuste.
-    await prisma.productVariant.update({
-      where: { id: variantId },
-      data: { ...parsed.data }
+    await prisma.$transaction(async (tx) => {
+      const current = await tx.productVariant.findUnique({
+        where: { id: variantId },
+        select: { id: true, productId: true, stockQty: true }
+      });
+      if (!current || current.productId !== productId) {
+        throw new Error("Variante não encontrada.");
+      }
+
+      await tx.productVariant.update({
+        where: { id: variantId },
+        data: { ...parsed.data }
+      });
+
+      // Trilha obrigatória: qualquer alteração de estoque via edição registra movimento.
+      const delta = parsed.data.stockQty - current.stockQty;
+      if (delta !== 0) {
+        await tx.inventoryMovement.create({
+          data: {
+            variantId,
+            delta,
+            reason: "MANUAL_ADJUST",
+            note: `Ajuste automático ao editar variante (estoque ${current.stockQty} -> ${parsed.data.stockQty})`,
+            createdById: session.user.id
+          }
+        });
+      }
     });
 
     revalidatePath(`/admin/produtos/${productId}`);

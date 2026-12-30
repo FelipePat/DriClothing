@@ -5,7 +5,7 @@
 - **Template:** `marketplace` (base docs) + planejamento de produto digital
 - **Slug:** `driclothing`
 - **Criado em:** 2026-12-28
-- **Atualizado em:** 2026-12-28 (E5.4 + E6 técnico implementados; QA pendente)
+- **Atualizado em:** 2026-12-30 (correções P1/P2 do laudo QA 2026-12-29 aplicadas; aguardando re-homologação QA)
 - **Repo alvo:** https://github.com/FelipePat/DriClothing.git (remote configurado; push só com confirmação explícita)
 
 ## Objetivo
@@ -184,6 +184,30 @@ Caminho crítico MVP: **E0 → E1 → E2 → E3 → E4 → E6**.
 - 2026-12-28: E5.4 implementado (Dev): admin de pedidos (lista/detalhe com itens, endereço snapshot, pagamentos e movimentos de estoque) + atualização de status de pedido/fulfillment com validação de transição no servidor e RBAC (requireAdmin + middleware). (Dev)
 - 2026-12-28: E6 hardening técnico (Dev): headers de segurança no Next config, rate limit best-effort in-memory (login e webhook MP), validação de content-type/tamanho no webhook, robots.txt + sitemap.xml, páginas institucionais placeholder (trocas/privacidade/termos/contato) marcadas "a confirmar" sem texto jurídico inventado, checklist de lançamento atualizado, plano de testes QA criado (`docs/qa/PLANO-DE-TESTES.md`). (Dev)
 - 2026-12-28: Aviso npm: next@14.2.5 tem advisory de segurança (mensagem do npm audit/install). Recomenda-se atualizar para versão patch 14.2.x segura antes de exposição pública. (Dev)
+
+## Correções QA (2026-12-30 — pós laudo 2026-12-29)
+
+### P1 corrigidos
+- [x] **A-01 Webhook MP sem assinatura/autenticidade:** adicionada validação de assinatura (`x-signature` + `x-request-id`) com HMAC SHA-256 (`MERCADOPAGO_WEBHOOK_SECRET`) em `src/modules/integrations/payments/mercadopago-webhook.ts`. Rota `/api/webhooks/mercadopago` rejeita requests inválidos (`401`) e bloqueia modo real `MERCADOPAGO` sem segredo configurado (`503`). Modo `MOCK` sem segredo permanece permitido apenas fora de produção (explícito); em produção exige segredo por padrão seguro. Idempotência preservada.
+- [x] **A-02 Checkout sem compensação:** fluxo extraído para `src/modules/checkout/create-order.ts` com compensação transacional. Se `createPayment()` falhar após commit do pedido, o sistema cancela pedido, marca pagamento como FAILED, devolve estoque, registra movimento `ORDER_CANCELED` e reabre carrinho (`OPEN`). Carrinho só é convertido após pagamento criado/persistido com sucesso. Falha conhecida do provider (`status FAILED`) também compensa. Persistência pós-provider com tratamento de erro + compensação.
+
+### P2 tratados (viáveis)
+- [x] **A-03 Idempotência testada no fluxo real:** rota usa handler real `src/modules/integrations/payments/mercadopago-webhook-handler.ts` que chama `decideWebhookProcessing` (helper) e aplica claim/lock otimista por unique constraint + status (`RECEIVED`/`FAILED`/`IGNORED`). Testes cobrem handler com eventos novos, duplicados PROCESSED, RECEIVED em voo, FAILED reprocessável e ignorados.
+- [x] **A-04 Segredo dev previsível/env:** `getAuthSecret()` não usa mais fallback previsível em runtime dev/prod; exige `NEXTAUTH_SECRET/AUTH_SECRET` (exceto build/test). `.env.example` sem senha exemplo fraca (campos de seed admin vazios) e com `MERCADOPAGO_WEBHOOK_SECRET` documentado.
+- [x] **A-05 Edição direta de estoque:** `updateVariantAction` agora roda em transação, calcula delta e registra `inventory_movement` (`MANUAL_ADJUST`) quando estoque muda na edição da variante.
+- [x] **A-06 Next.js patch:** atualizado `next` e `eslint-config-next` para `14.2.35` (patch 14.2.x mais recente disponível no registro no momento da correção) + lockfile atualizado.
+
+### Evidências (execução local)
+- `npm install --legacy-peer-deps` (atualização lockfile/next 14.2.35): PASS (lockfile atualizado; next/eslint-config-next 14.2.35).
+- `npm run lint`: PASS (`✔ No ESLint warnings or errors`).
+- `npm run typecheck`: PASS (`tsc --noEmit` sem erros).
+- `npm test`: PASS (`10 passed (10)` arquivos, `68 passed (68)` testes).
+- `npm run build`: PASS (Next.js 14.2.35 build limpo; rotas `/api/webhooks/mercadopago` e demais geradas).
+
+### Pendências (não resolvidas aqui)
+- Validação runtime com Postgres real + migrations/seed + MP sandbox (A-06 do laudo original / ambiente).
+- Smoke e2e Playwright.
+- Credenciais/segredos reais (dono): `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `NEXTAUTH_SECRET`, `APP_URL/NEXTAUTH_URL`.
 
 ## Riscos / bloqueios
 - **P1 Frete motoboy (bloqueante para valores reais):** faltam áreas/CEP, preço e prazo de Curitiba/região.
